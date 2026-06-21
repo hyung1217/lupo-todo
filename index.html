@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUPO TODO</title>
+<style>
+:root {
+  --bg: #f8fafc; --bg2: #ffffff; --bg3: #f1f5f9;
+  --txt: #0f172a; --txt2: #475569; --txt3: #94a3b8;
+  --border: #e2e8f0; --focus: #2563eb;
+  --accent: #2563eb; --accentL: #dbeafe; --accentH: #1d4ed8;
+  --ok: #10b981; --okL: #d1fae5;
+  --warn: #f59e0b; --warnL: #fef3c7;
+  --err: #ef4444; --errL: #fee2e2;
+  --sh1: 0 1px 2px rgb(0 0 0/.05);
+  --sh2: 0 4px 6px -1px rgb(0 0 0/.1),0 2px 4px -2px rgb(0 0 0/.1);
+  --sh3: 0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1);
+  --r: 8px; --r2: 12px; --sw: 220px; --tr: .15s ease;
+}
+[data-theme="dark"] {
+  --bg: #0f172a; --bg2: #1e293b; --bg3: #1e293b;
+  --txt: #f1f5f9; --txt2: #94a3b8; --txt3: #64748b;
+  --border: #334155; --focus: #3b82f6;
+  --accent: #3b82f6; --accentL: #1e3a5f; --accentH: #2563eb;
+  --okL: #064e3b; --warnL: #451a03; --errL: #450a0a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;font-size:14px;line-height:1.5}
+
+/* Header */
+.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--sh1)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--accent);letter-spacing:-.3px}
+.logo svg{width:28px;height:28px}
+.hdr-right{display:flex;align-items:center;gap:8px}
+
+/* Layout */
+.layout{display:flex;height:calc(100vh - 56px)}
+
+/* Sidebar */
+.sidebar{width:var(--sw);background:var(--bg3);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;padding:16px 12px}
+.sb-section{margin-bottom:22px}
+.sb-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--txt3);padding:0 8px;margin-bottom:6px}
+.fi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;transition:background var(--tr);color:var(--txt2);font-size:13px;border:none;background:transparent;width:100%;text-align:left}
+.fi:hover{background:var(--border);color:var(--txt)}
+.fi.active{background:var(--accentL);color:var(--accent);font-weight:500}
+.fi .cnt{margin-left:auto;background:var(--border);color:var(--txt3);font-size:11px;padding:1px 6px;border-radius:10px;font-weight:500}
+.fi.active .cnt{background:var(--accent);color:#fff}
+.pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pdot.high{background:var(--err)} .pdot.medium{background:var(--warn)} .pdot.low{background:var(--ok)}
+
+/* Main */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.toolbar{padding:12px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--bg2);position:sticky;top:0;z-index:10}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--txt3);pointer-events:none}
+.sinput{width:100%;padding:7px 12px 7px 34px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--txt);font-size:13px;outline:none;transition:border-color var(--tr),box-shadow var(--tr)}
+.sinput:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--accentL)}
+.sinput::placeholder{color:var(--txt3)}
+.sort-sel{padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--txt2);font-size:12px;cursor:pointer;outline:none}
+
+/* Progress */
+.prog-bar-wrap{padding:10px 24px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:12px}
+.prog-lbl{font-size:12px;color:var(--txt2);white-space:nowrap;min-width:80px}
+.prog-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));border-radius:3px;transition:width .3s ease}
+.prog-pct{font-size:12px;font-weight:600;min-width:30px;text-align:right}
+
+/* Todo list */
+.list{padding:16px 24px;flex:1}
+.sec-hdr{display:flex;align-items:center;gap:8px;margin:16px 0 8px;color:var(--txt3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.sec-hdr:first-child{margin-top:0}
+.sec-hdr hr{flex:1;border:none;border-top:1px solid var(--border)}
+
+/* Todo card */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:10px;transition:all var(--tr);position:relative}
+.card:hover{border-color:var(--focus);box-shadow:var(--sh2);transform:translateY(-1px)}
+.card.done{opacity:.6}
+.card.dragging{opacity:.4;box-shadow:var(--sh3)}
+.card.drag-over{border-color:var(--accent);border-style:dashed}
+.drag-h{width:14px;display:flex;flex-direction:column;gap:3px;justify-content:center;cursor:grab;opacity:0;transition:opacity var(--tr);flex-shrink:0;padding-top:2px}
+.card:hover .drag-h{opacity:1}
+.drag-h span{display:block;width:12px;height:2px;background:var(--txt3);border-radius:1px}
+.drag-h:active{cursor:grabbing}
+.chk{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:1px;transition:all var(--tr);display:flex;align-items:center;justify-content:center;background:transparent}
+.chk:hover{border-color:var(--accent)}
+.chk.checked{background:var(--ok);border-color:var(--ok)}
+.chk.checked::after{content:'';width:5px;height:8px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translate(-1px,-1px)}
+.card-body{flex:1;min-width:0}
+.card-title{font-weight:500;color:var(--txt);margin-bottom:2px;word-break:break-word}
+.card.done .card-title{text-decoration:line-through;color:var(--txt3)}
+.card-desc{font-size:12px;color:var(--txt2);margin-bottom:6px;word-break:break-word}
+.card-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:10px}
+.b-high{background:var(--errL);color:var(--err)} .b-medium{background:var(--warnL);color:var(--warn)} .b-low{background:var(--okL);color:var(--ok)}
+.b-cat{background:var(--accentL);color:var(--accent)}
+.due{font-size:11px;color:var(--txt3);display:flex;align-items:center;gap:3px}
+.due.overdue{color:var(--err);font-weight:600} .due.today{color:var(--warn);font-weight:600}
+.card-acts{display:flex;gap:3px;opacity:0;transition:opacity var(--tr);flex-shrink:0}
+.card:hover .card-acts{opacity:1}
+
+/* Buttons */
+.btn{border:none;cursor:pointer;font-size:13px;font-weight:500;border-radius:var(--r);padding:7px 14px;transition:all var(--tr);display:inline-flex;align-items:center;gap:6px;line-height:1}
+.btn-p{background:var(--accent);color:#fff} .btn-p:hover{background:var(--accentH)}
+.btn-g{background:transparent;color:var(--txt2)} .btn-g:hover{background:var(--border);color:var(--txt)}
+.btn-ic{width:28px;height:28px;padding:0;justify-content:center;border-radius:6px}
+.btn-del{background:transparent;color:var(--txt3)} .btn-del:hover{background:var(--errL);color:var(--err)}
+.btn-edt{background:transparent;color:var(--txt3)} .btn-edt:hover{background:var(--accentL);color:var(--accent)}
+.theme-btn{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--txt2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--tr)}
+.theme-btn:hover{background:var(--border);color:var(--txt)}
+
+/* FAB */
+.fab{position:fixed;bottom:28px;right:28px;width:50px;height:50px;border-radius:50%;background:var(--accent);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh3);transition:all var(--tr);z-index:50}
+.fab:hover{background:var(--accentH);transform:scale(1.1)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--bg2);border-radius:var(--r2);padding:24px;width:100%;max-width:500px;box-shadow:var(--sh3);transform:scale(.95) translateY(8px);transition:transform .2s ease}
+.overlay.open .modal{transform:scale(1) translateY(0)}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-size:16px;font-weight:600}
+.fg{margin-bottom:14px}
+.lbl{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:5px}
+.fc{width:100%;padding:7px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--txt);font-size:13px;font-family:inherit;outline:none;transition:border-color var(--tr),box-shadow var(--tr)}
+.fc:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--accentL)}
+textarea.fc{resize:vertical;min-height:72px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-ftr{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+/* Empty state */
+.empty{text-align:center;padding:60px 20px;color:var(--txt3)}
+.empty svg{width:60px;height:60px;margin-bottom:14px;opacity:.4}
+.empty h3{font-size:14px;font-weight:600;margin-bottom:6px;color:var(--txt2)}
+.empty p{font-size:12px}
+
+/* Confirm */
+.confirm-wrap{position:fixed;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}
+.confirm-box{background:var(--bg2);border-radius:var(--r2);padding:24px;max-width:360px;width:100%;box-shadow:var(--sh3)}
+.confirm-box h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.confirm-box p{font-size:13px;color:var(--txt2);margin-bottom:18px}
+.confirm-acts{display:flex;justify-content:flex-end;gap:8px}
+.btn-del-cf{background:var(--err);color:#fff;border:none;cursor:pointer;padding:7px 14px;border-radius:var(--r);font-size:13px;font-weight:500;transition:background var(--tr)}
+.btn-del-cf:hover{background:#dc2626}
+
+/* Toast */
+.toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:var(--txt);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;box-shadow:var(--sh3);animation:tin .25s ease,tout .25s ease 1.75s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tout{from{opacity:1}to{opacity:0;transform:translateY(8px)}}
+
+/* Category inline add */
+.cat-add{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer;color:var(--txt3);font-size:12px;border-radius:6px;width:100%;border:none;background:transparent;text-align:left;transition:all var(--tr)}
+.cat-add:hover{color:var(--accent);background:var(--accentL)}
+.cat-input{width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--txt);font-size:12px;font-family:inherit;outline:none;margin:2px 0}
+.cat-input:focus{border-color:var(--focus)}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="logo">
+    <svg viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="7" fill="currentColor"/><path d="M7 9h14M7 14h9M7 19h11" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    LUPO TODO
+  </div>
+  <div class="hdr-right">
+    <button class="theme-btn" id="themeBtn" title="テーマ切替">
+      <svg id="themeIco" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <button class="btn btn-p" id="addBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      タスクを追加
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-section">
+      <div class="sb-title">ステータス</div>
+      <button class="fi" data-f="status" data-v="all">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        すべて <span class="cnt" id="cntAll">0</span>
+      </button>
+      <button class="fi" data-f="status" data-v="active">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+        未完了 <span class="cnt" id="cntActive">0</span>
+      </button>
+      <button class="fi" data-f="status" data-v="completed">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>
+        完了済み <span class="cnt" id="cntDone">0</span>
+      </button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-title">優先度</div>
+      <button class="fi" data-f="priority" data-v="all">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        すべて
+      </button>
+      <button class="fi" data-f="priority" data-v="high"><span class="pdot high"></span>高</button>
+      <button class="fi" data-f="priority" data-v="medium"><span class="pdot medium"></span>中</button>
+      <button class="fi" data-f="priority" data-v="low"><span class="pdot low"></span>低</button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-title">カテゴリ</div>
+      <button class="fi" data-f="category" data-v="all">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        すべて
+      </button>
+      <div id="catList"></div>
+      <button class="cat-add" id="catAddBtn">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        カテゴリを追加
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <div class="search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="sinput" id="searchInput" type="text" placeholder="タスクを検索...">
+      </div>
+      <select class="sort-sel" id="sortSel">
+        <option value="created">作成日順</option>
+        <option value="due">期限日順</option>
+        <option value="priority">優先度順</option>
+        <option value="title">タイトル順</option>
+      </select>
+    </div>
+
+    <div class="prog-bar-wrap">
+      <span class="prog-lbl" id="progLbl">0件のタスク</span>
+      <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <span class="prog-pct" id="progPct">0%</span>
+    </div>
+
+    <div class="list" id="todoList"></div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2 class="modal-title" id="modalTitle">タスクを追加</h2>
+      <button class="btn btn-g btn-ic" id="modalClose">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="fg">
+      <label class="lbl" for="fTitle">タイトル <span style="color:var(--err)">*</span></label>
+      <input class="fc" id="fTitle" type="text" placeholder="タスクのタイトルを入力...">
+    </div>
+    <div class="fg">
+      <label class="lbl" for="fDesc">詳細</label>
+      <textarea class="fc" id="fDesc" placeholder="詳細・メモを入力..."></textarea>
+    </div>
+    <div class="frow">
+      <div class="fg">
+        <label class="lbl" for="fPri">優先度</label>
+        <select class="fc" id="fPri">
+          <option value="high">🔴 高</option>
+          <option value="medium" selected>🟡 中</option>
+          <option value="low">🟢 低</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="lbl" for="fDue">期限日</label>
+        <input class="fc" id="fDue" type="date">
+      </div>
+    </div>
+    <div class="fg">
+      <label class="lbl" for="fCat">カテゴリ</label>
+      <select class="fc" id="fCat"><option value="">なし</option></select>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-g" id="modalCancel">キャンセル</button>
+      <button class="btn btn-p" id="modalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fab" title="タスクを追加 (N)">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────
+const KEY = 'lupo_todo_v1';
+const S = {
+  todos: [],
+  cats: ['業務','個人','会議','プロジェクト'],
+  filter: { status:'all', priority:'all', category:'all', search:'' },
+  sort: 'created',
+  theme: 'light',
+  editId: null,
+};
+
+// ── Storage ──────────────────────────────────────────────────
+function save() {
+  localStorage.setItem(KEY, JSON.stringify({ todos:S.todos, cats:S.cats, theme:S.theme }));
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY)||'{}');
+    if (d.todos) S.todos = d.todos;
+    if (d.cats)  S.cats  = d.cats;
+    if (d.theme) S.theme = d.theme;
+  } catch(e){}
+}
+
+// ── CRUD ─────────────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function addTodo(d) {
+  S.todos.push({ id:uid(), title:d.title.trim(), desc:d.desc.trim(),
+    priority:d.priority, cat:d.cat, due:d.due||null,
+    done:false, createdAt:Date.now(), doneAt:null, ord:S.todos.length });
+  save();
+}
+function updateTodo(id, d) {
+  const t = S.todos.find(x=>x.id===id);
+  if (!t) return;
+  Object.assign(t, { title:d.title.trim(), desc:d.desc.trim(), priority:d.priority, cat:d.cat, due:d.due||null });
+  save();
+}
+function deleteTodo(id) { S.todos = S.todos.filter(t=>t.id!==id); save(); }
+function toggle(id) {
+  const t = S.todos.find(x=>x.id===id);
+  if (!t) return;
+  t.done = !t.done; t.doneAt = t.done ? Date.now() : null; save();
+}
+
+// ── Filter / Sort ────────────────────────────────────────────
+const PRI = { high:0, medium:1, low:2 };
+function filtered() {
+  let list = [...S.todos];
+  const { status, priority, category, search } = S.filter;
+  if (status==='active')    list = list.filter(t=>!t.done);
+  if (status==='completed') list = list.filter(t=>t.done);
+  if (priority!=='all')  list = list.filter(t=>t.priority===priority);
+  if (category!=='all')  list = list.filter(t=>t.cat===category);
+  if (search) {
+    const q = search.toLowerCase();
+    list = list.filter(t=>t.title.toLowerCase().includes(q)||t.desc.toLowerCase().includes(q));
+  }
+  switch(S.sort) {
+    case 'due':      list.sort((a,b)=>{ if(!a.due&&!b.due)return 0; if(!a.due)return 1; if(!b.due)return -1; return a.due.localeCompare(b.due); }); break;
+    case 'priority': list.sort((a,b)=>PRI[a.priority]-PRI[b.priority]); break;
+    case 'title':    list.sort((a,b)=>a.title.localeCompare(b.title,'ja')); break;
+    default:         list.sort((a,b)=>(a.ord??0)-(b.ord??0));
+  }
+  return list;
+}
+
+// ── Helpers ──────────────────────────────────────────────────
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function fmtDue(d) {
+  if (!d) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dt = new Date(d+'T00:00:00');
+  const diff = Math.round((dt-today)/86400000);
+  if (diff<0)  return { text:`${Math.abs(diff)}日超過`, cls:'overdue' };
+  if (diff===0) return { text:'今日', cls:'today' };
+  if (diff===1) return { text:'明日', cls:'' };
+  if (diff<=7)  return { text:`${diff}日後`, cls:'' };
+  return { text:dt.toLocaleDateString('ja-JP',{month:'short',day:'numeric'}), cls:'' };
+}
+
+const PLBL = { high:'高', medium:'中', low:'低' };
+
+// ── Render ───────────────────────────────────────────────────
+function cardHtml(t) {
+  const due = t.due ? fmtDue(t.due) : null;
+  return `<div class="card ${t.done?'done':''}" data-id="${t.id}" draggable="true">
+    <div class="drag-h"><span></span><span></span><span></span></div>
+    <div class="chk ${t.done?'checked':''}" onclick="doToggle('${t.id}')"></div>
+    <div class="card-body">
+      <div class="card-title">${esc(t.title)}</div>
+      ${t.desc?`<div class="card-desc">${esc(t.desc)}</div>`:''}
+      <div class="card-meta">
+        <span class="badge b-${t.priority}">${PLBL[t.priority]}</span>
+        ${t.cat?`<span class="badge b-cat">${esc(t.cat)}</span>`:''}
+        ${due?`<span class="due ${due.cls}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${due.text}</span>`:''}
+      </div>
+    </div>
+    <div class="card-acts">
+      <button class="btn btn-ic btn-edt" onclick="doEdit('${t.id}')" title="編集">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="btn btn-ic btn-del" onclick="doDelConfirm('${t.id}')" title="削除">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+function renderList() {
+  const el = document.getElementById('todoList');
+  const list = filtered();
+  if (!list.length) {
+    const noFilter = S.filter.status==='all' && S.filter.priority==='all' && S.filter.category==='all' && !S.filter.search;
+    el.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 64 64" fill="none"><rect x="8" y="8" width="48" height="48" rx="10" fill="currentColor" opacity=".1"/><path d="M20 32h24M20 22h24M20 42h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <h3>${noFilter?'タスクがありません':'条件に一致するタスクがありません'}</h3>
+      <p>${noFilter?'上のボタンからタスクを追加しましょう':'フィルターを変更してください'}</p>
+    </div>`;
+    return;
+  }
+  const active = list.filter(t=>!t.done);
+  const done   = list.filter(t=>t.done);
+  let html = '';
+  if (active.length) {
+    if (done.length) html += `<div class="sec-hdr"><span>未完了 (${active.length})</span><hr></div>`;
+    html += active.map(cardHtml).join('');
+  }
+  if (done.length) {
+    html += `<div class="sec-hdr"><span>完了済み (${done.length})</span><hr></div>`;
+    html += done.map(cardHtml).join('');
+  }
+  el.innerHTML = html;
+  setupDnd();
+}
+
+function renderCounts() {
+  const all = S.todos.length, done = S.todos.filter(t=>t.done).length, active = all-done;
+  document.getElementById('cntAll').textContent    = all;
+  document.getElementById('cntActive').textContent = active;
+  document.getElementById('cntDone').textContent   = done;
+  const pct = all ? Math.round(done/all*100) : 0;
+  document.getElementById('progFill').style.width = pct+'%';
+  document.getElementById('progPct').textContent  = pct+'%';
+  document.getElementById('progLbl').textContent  = `${all}件のタスク`;
+}
+
+function renderCats() {
+  const cl = document.getElementById('catList');
+  cl.innerHTML = S.cats.map(c=>`
+    <button class="fi ${S.filter.category===c?'active':''}" data-f="category" data-v="${esc(c)}">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      ${esc(c)}
+    </button>`).join('');
+  const sel = document.getElementById('fCat');
+  sel.innerHTML = '<option value="">なし</option>' +
+    S.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+
+function updateActive() {
+  document.querySelectorAll('.fi[data-f]').forEach(b=>{
+    b.classList.toggle('active', S.filter[b.dataset.f]===b.dataset.v);
+  });
+}
+
+function render() { renderList(); renderCounts(); renderCats(); updateActive(); }
+
+// ── Modal ────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('fTitle').focus(), 80);
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  S.editId = null;
+  ['fTitle','fDesc','fDue'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fPri').value = 'medium';
+  document.getElementById('fCat').value = '';
+  document.getElementById('modalTitle').textContent = 'タスクを追加';
+}
+function openAdd() {
+  S.editId = null; renderCats(); openModal();
+}
+function doEdit(id) {
+  const t = S.todos.find(x=>x.id===id); if(!t) return;
+  S.editId = id;
+  document.getElementById('modalTitle').textContent = 'タスクを編集';
+  document.getElementById('fTitle').value = t.title;
+  document.getElementById('fDesc').value  = t.desc;
+  document.getElementById('fPri').value   = t.priority;
+  document.getElementById('fDue').value   = t.due||'';
+  renderCats();
+  document.getElementById('fCat').value = t.cat||'';
+  openModal();
+}
+function doSave() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) {
+    const el = document.getElementById('fTitle');
+    el.style.borderColor = 'var(--err)';
+    el.focus();
+    setTimeout(()=>el.style.borderColor='', 1500);
+    return;
+  }
+  const d = { title, desc:document.getElementById('fDesc').value,
+    priority:document.getElementById('fPri').value,
+    due:document.getElementById('fDue').value,
+    cat:document.getElementById('fCat').value };
+  if (S.editId) { updateTodo(S.editId, d); toast('✏ タスクを更新しました'); }
+  else          { addTodo(d); toast('＋ タスクを追加しました'); }
+  closeModal(); render();
+}
+
+// ── Delete confirm ───────────────────────────────────────────
+function doDelConfirm(id) {
+  const t = S.todos.find(x=>x.id===id); if(!t) return;
+  const el = document.createElement('div');
+  el.className = 'confirm-wrap';
+  el.innerHTML = `<div class="confirm-box">
+    <h3>タスクを削除しますか？</h3>
+    <p>「${esc(t.title)}」を削除します。この操作は取り消せません。</p>
+    <div class="confirm-acts">
+      <button class="btn btn-g" id="_cc">キャンセル</button>
+      <button class="btn-del-cf" id="_cd">削除する</button>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  document.getElementById('_cc').onclick = ()=>el.remove();
+  document.getElementById('_cd').onclick = ()=>{ deleteTodo(id); el.remove(); render(); toast('🗑 タスクを削除しました'); };
+}
+
+// ── Toggle ───────────────────────────────────────────────────
+function doToggle(id) {
+  toggle(id);
+  render();
+  const t = S.todos.find(x=>x.id===id);
+  toast(t.done ? '✓ 完了しました' : '↩ 未完了に戻しました');
+}
+
+// ── Toast ────────────────────────────────────────────────────
+function toast(msg) {
+  const c = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(), 2100);
+}
+
+// ── Drag & Drop ──────────────────────────────────────────────
+let dndSrc = null;
+function setupDnd() {
+  document.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('dragstart', e=>{ dndSrc=card.dataset.id; setTimeout(()=>card.classList.add('dragging'),0); e.dataTransfer.effectAllowed='move'; });
+    card.addEventListener('dragend',   ()=>{ card.classList.remove('dragging'); document.querySelectorAll('.card').forEach(c=>c.classList.remove('drag-over')); });
+    card.addEventListener('dragover',  e=>{ e.preventDefault(); document.querySelectorAll('.card').forEach(c=>c.classList.remove('drag-over')); card.classList.add('drag-over'); });
+    card.addEventListener('drop',      e=>{ e.preventDefault(); if(dndSrc===card.dataset.id) return;
+      const si=S.todos.findIndex(t=>t.id===dndSrc), di=S.todos.findIndex(t=>t.id===card.dataset.id);
+      if(si<0||di<0) return;
+      const [mv]=S.todos.splice(si,1); S.todos.splice(di,0,mv);
+      S.todos.forEach((t,i)=>t.ord=i); save(); render();
+    });
+  });
+}
+
+// ── Category add ─────────────────────────────────────────────
+function addCat() {
+  const btn = document.getElementById('catAddBtn');
+  btn.style.display = 'none';
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.className = 'cat-input'; inp.placeholder = 'カテゴリ名...';
+  btn.parentNode.insertBefore(inp, btn.nextSibling);
+  inp.focus();
+  const done = () => {
+    const v = inp.value.trim();
+    inp.remove(); btn.style.display = '';
+    if (v && !S.cats.includes(v)) { S.cats.push(v); save(); render(); toast(`「${v}」を追加しました`); }
+  };
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter')done(); if(e.key==='Escape'){inp.remove();btn.style.display='';} });
+  inp.addEventListener('blur', done);
+}
+
+// ── Theme ────────────────────────────────────────────────────
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const ico = document.getElementById('themeIco');
+  ico.innerHTML = t==='dark'
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+
+// ── Init ─────────────────────────────────────────────────────
+function init() {
+  load();
+  applyTheme(S.theme);
+
+  // Sidebar filter delegation
+  document.querySelector('.sidebar').addEventListener('click', e=>{
+    const b = e.target.closest('[data-f]'); if(!b) return;
+    S.filter[b.dataset.f] = b.dataset.v; render();
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e=>{ S.filter.search=e.target.value; renderList(); renderCounts(); });
+  document.getElementById('sortSel').addEventListener('change', e=>{ S.sort=e.target.value; renderList(); });
+  document.getElementById('themeBtn').addEventListener('click', ()=>{ S.theme=S.theme==='light'?'dark':'light'; applyTheme(S.theme); save(); });
+  document.getElementById('addBtn').addEventListener('click', openAdd);
+  document.getElementById('fab').addEventListener('click', openAdd);
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalCancel').addEventListener('click', closeModal);
+  document.getElementById('modalSave').addEventListener('click', doSave);
+  document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
+  document.getElementById('catAddBtn').addEventListener('click', addCat);
+
+  document.addEventListener('keydown', e=>{
+    if (e.key==='Escape') closeModal();
+    if (e.key==='Enter' && (e.ctrlKey||e.metaKey)) doSave();
+    if (e.key==='n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA' && document.activeElement.tagName!=='SELECT') openAdd();
+  });
+
+  // Sample data on first launch
+  if (!S.todos.length) {
+    const td = new Date(), tomorrow = new Date(td.getTime()+86400000), d2 = new Date(td.getTime()+2*86400000);
+    const fmt = d => d.toISOString().slice(0,10);
+    [
+      { title:'週次レポートの作成', desc:'先週の成果と今週の目標をまとめる', priority:'high', cat:'業務', due:fmt(tomorrow) },
+      { title:'チームミーティングの準備', desc:'アジェンダと資料を用意する', priority:'medium', cat:'会議', due:fmt(d2) },
+      { title:'プロジェクト提案書のレビュー', desc:'', priority:'high', cat:'プロジェクト', due:'' },
+      { title:'メールの返信', desc:'未読メールを確認して返信する', priority:'low', cat:'業務', due:'' },
+      { title:'オフィス備品の発注', desc:'コピー用紙・ボールペン', priority:'low', cat:'業務', due:'' },
+    ].forEach(addTodo);
+    toggle(S.todos[3].id); // mark one done
+  }
+
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
